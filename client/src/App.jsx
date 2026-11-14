@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import FiltresLivres from "./components/FiltresLivres.jsx";
-import ListeLivres from "./components/ListeLivres.jsx";
-import FicheLivre from "./components/FicheLivre.jsx";
-import FormulaireLivre from "./components/FormulaireLivre.jsx";
-import ListeMembres from "./components/ListeMembres.jsx";
-import ListeEmprunts from "./components/ListeEmprunts.jsx";
 import { ajouterLivre, listerLivres } from "./data/livres.js";
 import { listerMembres } from "./data/membres.js";
 import { listerEmprunts } from "./data/emprunts.js";
+import { Navigate, Route, Routes } from "react-router";
+import Layout from "./components/Layout.jsx";
+import BooksPage from "./pages/BooksPage.jsx";
+import MembersPage from "./pages/MembersPage.jsx";
+import LoansPage from "./pages/LoansPage.jsx";
 
 function cleDe(categorieId, disponibles, rafraichir) {
   return `${categorieId}|${disponibles}|${rafraichir}`;
@@ -51,58 +50,29 @@ export default function App() {
   }
 
   return (
-    <main>
-      <h1>Bibliothèque</h1>
-
-      <section>
-        <h2>Filtres</h2>
-        <FiltresLivres
-          categorieId={categorieId}
-          disponibles={disponibles}
-          onCategorieId={setCategorieId}
-          onDisponibles={setDisponibles}
+    <Routes>
+      <Route path="/" element={<Layout />}>
+        <Route index element={<Navigate to="/members" replace />} />
+        <Route
+          path="books"
+          element={
+            <BooksPage
+              categorieId={categorieId}
+              disponibles={disponibles}
+              onCategorieId={setCategorieId}
+              onDisponibles={setDisponibles}
+              enCours={enCours}
+              livres={livres}
+              livreSelectionne={livreSelectionne}
+              onSelectionner={setLivreSelectionne}
+              onFermer={() => setLivreSelectionne(null)}
+              onAjouter={handleAjouter}
+            />
+          }
         />
-      </section>
-
-      <section>
-        <h2>Catalogue</h2>
-        {enCours && <p>Mise à jour de la liste…</p>}
-        <p>{livres.length} livre(s) trouvé(s).</p>
-        <ListeLivres livres={livres} onSelectionner={setLivreSelectionne} />
-      </section>
-
-      {livreSelectionne !== null && (
-        <section className="fiche">
-          <h2>Fiche du livre</h2>
-          <FicheLivre
-            livreId={livreSelectionne}
-            onFermer={() => setLivreSelectionne(null)}
-          />
-        </section>
-      )}
-
-      <section>
-        <h2>Ajouter un livre</h2>
-        <FormulaireLivre onAjouter={handleAjouter} />
-      </section>
-
-      <section>
-        <h2>Membres</h2>
-        {membres === null ? (
-          <p>Chargement des membres…</p>
-        ) : (
-          <ListeMembres membres={membres} />
-        )}
-      </section>
-
-      <section>
-        <h2>Emprunts</h2>
-        {emprunts === null ? (
-          <p>Chargement des emprunts…</p>
-        ) : (
-          <ListeEmprunts emprunts={emprunts} />
-        )}
-      </section>
-    </main>
+        <Route path="members" element={<MembersPage membres={membres} />} />
+        <Route path="loans" element={<LoansPage emprunts={emprunts} />} />
+      </Route>
+    </Routes>
   );
 }
