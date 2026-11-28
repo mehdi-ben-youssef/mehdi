@@ -1,25 +1,72 @@
 import { useEffect, useState } from "react";
-import { nomAuteur, nomCategorie, obtenirLivre } from "../data/livres.js";
+import { nomAuteur, nomCategorie, getLivre } from "../data/livres.js";
+import FormulaireLivre from "./FormulaireLivre.jsx";
 
-// Detail view of one book. It only receives the id and loads
-// the book itself. onFermer() is provided by the parent.
-export default function FicheLivre({ livreId, onFermer }) {
-  const [resultat, setResultat] = useState(null); // { id, livre, erreur }
+export default function FicheLivre({
+  livreId,
+  onFermer,
+  onSupprimer,
+  onModifier,
+}) {
+  const [resultat, setResultat] = useState(null);
+  const [edition, setEdition] = useState(false);
+  const [echecSuppression, setEchecSuppression] = useState(null);
 
-  // Effect: the book is requested every time livreId changes.
   useEffect(() => {
-    obtenirLivre(livreId)
-      .then((livre) => setResultat({ id: livreId, livre }))
-      .catch((err) => setResultat({ id: livreId, erreur: err.message }));
+    let actif = true;
+    getLivre(livreId)
+      .then((livre) => {
+        if (actif) setResultat({ id: livreId, livre });
+      })
+      .catch((error) => {
+        if (actif) setResultat({ id: livreId, erreur: error.message });
+      });
+
+    return () => {
+      actif = false;
+    };
   }, [livreId]);
 
-  // Derived value: does the response match the requested book?
   const chargement = resultat?.id !== livreId;
 
   if (chargement) return <p>Chargement du livre…</p>;
-  if (resultat.erreur) return <p className="erreur">{resultat.erreur}</p>;
+  if (resultat.erreur) {
+    return <p role="alert" className="erreur">{resultat.erreur}</p>;
+  }
 
   const { livre } = resultat;
+
+  async function handleSupprimer() {
+    try {
+      await onSupprimer(livreId);
+    } catch {
+      setEchecSuppression(livreId);
+    }
+  }
+
+  async function handleModifier(changements) {
+    const livreModifie = await onModifier(livreId, {
+      ...livre,
+      ...changements,
+    });
+    setResultat({ id: livreId, livre: livreModifie });
+    setEdition(false);
+  }
+
+  if (edition) {
+    return (
+      <div>
+        <h3>Modifier le livre</h3>
+        <FormulaireLivre
+          key={livre.id}
+          livreInitial={livre}
+          onSubmit={handleModifier}
+          onAnnuler={() => setEdition(false)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div>
       <h3>{livre.title}</h3>
@@ -35,7 +82,14 @@ export default function FicheLivre({ livreId, onFermer }) {
           <span className="erreur">emprunté</span>
         )}
       </p>
+      <button onClick={() => setEdition(true)}>Modifier</button>
+      <button onClick={handleSupprimer}>Supprimer</button>
       <button onClick={onFermer}>Fermer</button>
+      {echecSuppression === livreId && (
+        <p role="alert" className="erreur">
+          Suppression impossible.
+        </p>
+      )}
     </div>
   );
 }

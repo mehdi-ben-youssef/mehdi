@@ -2,26 +2,38 @@ import { useState } from "react";
 import { valider } from "../utils/validation.js";
 import { AUTEURS, CATEGORIES } from "../data/livres.js";
 
-// <select> and <input> values are strings: ids are converted
-// to numbers when the form is submitted.
 const VIDE = {
   title: "",
+  isbn: "",
   author_id: String(AUTEURS[0].id),
   category_id: String(CATEGORIES[0].id),
   publication_year: "",
   available: true,
 };
 
-// Controlled form: every field is bound to the form state.
-// onAjouter(livre) is provided by the parent; it returns a promise.
-export default function FormulaireLivre({ onAjouter }) {
-  const [form, setForm] = useState(VIDE);
+function valeursDuLivre(livre) {
+  if (!livre) return VIDE;
+  return {
+    title: livre.title,
+    isbn: livre.isbn ?? "",
+    author_id: String(livre.author_id ?? AUTEURS[0].id),
+    category_id: String(livre.category_id ?? CATEGORIES[0].id),
+    publication_year: String(livre.publication_year ?? ""),
+    available: Boolean(livre.available),
+  };
+}
+
+export default function FormulaireLivre({
+  onSubmit,
+  livreInitial = null,
+  onAnnuler,
+}) {
+  const [form, setForm] = useState(() => valeursDuLivre(livreInitial));
   const [erreurs, setErreurs] = useState({});
-  const [erreurAjout, setErreurAjout] = useState("");
+  const [erreurEnregistrement, setErreurEnregistrement] = useState("");
   const [message, setMessage] = useState("");
   const [envoi, setEnvoi] = useState(false);
 
-  // One handler for every field. A checkbox is read with "checked".
   function handleChange(e) {
     const { name, type, value, checked } = e.target;
     setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
@@ -32,21 +44,27 @@ export default function FormulaireLivre({ onAjouter }) {
     const nouvellesErreurs = valider(form);
     setErreurs(nouvellesErreurs);
     setMessage("");
-    setErreurAjout("");
+    setErreurEnregistrement("");
     if (Object.keys(nouvellesErreurs).length > 0) return;
+
     setEnvoi(true);
     try {
-      await onAjouter({
+      await onSubmit({
         title: form.title.trim(),
+        isbn: form.isbn.trim() || null,
         author_id: Number(form.author_id),
         category_id: Number(form.category_id),
         publication_year: Number(form.publication_year),
         available: form.available,
       });
-      setForm(VIDE);
-      setMessage("Livre ajouté.");
-    } catch (err) {
-      setErreurAjout(err.message); // the input is kept so it can be corrected
+      if (livreInitial) {
+        setMessage("Livre modifié.");
+      } else {
+        setForm(VIDE);
+        setMessage("Livre ajouté.");
+      }
+    } catch (error) {
+      setErreurEnregistrement(error.message);
     } finally {
       setEnvoi(false);
     }
@@ -65,6 +83,15 @@ export default function FormulaireLivre({ onAjouter }) {
         {erreurs.title && <p className="erreur">{erreurs.title}</p>}
       </div>
       <div className="form-group">
+        <label htmlFor="isbn">ISBN</label>
+        <input
+          id="isbn"
+          name="isbn"
+          value={form.isbn}
+          onChange={handleChange}
+        />
+      </div>
+      <div className="form-group">
         <label htmlFor="author_id">Auteur</label>
         <select
           id="author_id"
@@ -72,9 +99,9 @@ export default function FormulaireLivre({ onAjouter }) {
           value={form.author_id}
           onChange={handleChange}
         >
-          {AUTEURS.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.first_name} {a.last_name}
+          {AUTEURS.map((auteur) => (
+            <option key={auteur.id} value={auteur.id}>
+              {auteur.first_name} {auteur.last_name}
             </option>
           ))}
         </select>
@@ -87,9 +114,9 @@ export default function FormulaireLivre({ onAjouter }) {
           value={form.category_id}
           onChange={handleChange}
         >
-          {CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
+          {CATEGORIES.map((categorie) => (
+            <option key={categorie.id} value={categorie.id}>
+              {categorie.name}
             </option>
           ))}
         </select>
@@ -120,9 +147,22 @@ export default function FormulaireLivre({ onAjouter }) {
         </label>
       </div>
       <button type="submit" disabled={envoi}>
-        {envoi ? "Envoi…" : "Ajouter le livre"}
+        {envoi
+          ? "Envoi…"
+          : livreInitial
+            ? "Enregistrer les modifications"
+            : "Ajouter le livre"}
       </button>
-      {erreurAjout && <p className="erreur">Échec de l'ajout : {erreurAjout}</p>}
+      {onAnnuler && (
+        <button type="button" onClick={onAnnuler} disabled={envoi}>
+          Annuler
+        </button>
+      )}
+      {erreurEnregistrement && (
+        <p role="alert" className="erreur">
+          Échec de l'enregistrement : {erreurEnregistrement}
+        </p>
+      )}
       {message && <p className="succes">{message}</p>}
     </form>
   );
