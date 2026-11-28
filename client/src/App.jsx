@@ -6,6 +6,7 @@ import Layout from "./components/Layout.jsx";
 import BooksPage from "./pages/BooksPage.jsx";
 import LoansPage from "./pages/LoansPage.jsx";
 import MembersPage from "./pages/MembersPage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 export default function App() {
   const [membres, setMembres] = useState(null);
@@ -48,6 +49,7 @@ export default function App() {
           path="loans"
           element={<LoansPage emprunts={emprunts} erreur={erreur} />}
         />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );
