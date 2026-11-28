@@ -4,9 +4,9 @@
 -- Run this file FIRST to create the schema (drops it if it already exists).
 -- ============================================================
 
-DROP DATABASE IF EXISTS library_db;
-CREATE DATABASE library_db;
-USE library_db;
+DROP DATABASE IF EXISTS library;
+CREATE DATABASE library;
+USE library;
 
 -- Parent tables first (no foreign keys)
 

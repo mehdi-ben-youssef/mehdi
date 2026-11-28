@@ -5,7 +5,7 @@
 -- (it clears existing rows before inserting).
 -- ============================================================
 
-USE library_db;
+USE library;
 
 -- Reset in FK-safe order (children first). DELETE is used instead of
 -- TRUNCATE because MySQL refuses to TRUNCATE a table that is referenced
